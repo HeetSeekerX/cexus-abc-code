@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Code Runner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @keyframes sparks {
+            0% { 
+                opacity: 0;
+                transform: translateY(0) scale(0);
+            }
+            50% { 
+                opacity: 1;
+            }
+            100% { 
+                opacity: 0;
+                transform: translateY(-30px) scale(1);
+            }
+        }
+
+        @keyframes mist {
+            0% { 
+                opacity: 0;
+                transform: translateX(-100%);
+            }
+            50% { 
+                opacity: 0.3;
+            }
+            100% { 
+                opacity: 0;
+                transform: translateX(100%);
+            }
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 100%;
+            height: 100vh;
+            margin: 0;
+            background: #1a1a1a;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: #2a2a2a;
+            padding: 15px 20px;
+            text-align: center;
+            border-bottom: 1px solid #444;
+        }
+
+        .logo {
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 2.5em;
+            letter-spacing: 8px;
+            transform: scaleX(1.5);
+            margin-bottom: 5px;
+            line-height: 1;
+        }
+
+        .logo-ce {
+            color: #D2B48C;
+        }
+
+        .logo-xus {
+            color: #ffffff;
+        }
+
+        .logo-underline {
+            height: 1px;
+            background: #666;
+            max-width: 400px;
+            margin: 8px auto 0;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .editor-panel, .output-panel {
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            background: #1a1a1a;
+        }
+
+        .editor-panel {
+            border-right: 1px solid #333;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            padding-bottom: 5px;
+        }
+
+        .panel-title {
+            font-size: 0.9em;
+            font-weight: normal;
+            color: #D2B48C;
+        }
+
+        .language-selector {
+            padding: 4px 10px;
+            border: 1px solid #444;
+            background: #2a2a2a;
+            color: #fff;
+            cursor: pointer;
+            font-size: 0.85em;
+        }
+
+        .language-selector option {
+            background: #2a2a2a;
+            color: #fff;
+        }
+
+        textarea {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #333;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            resize: none;
+            background: #0d0d0d;
+            color: #fff;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #D2B48C;
+        }
+
+        .output {
+            flex: 1;
+            background: #0d0d0d;
+            color: #fff;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            border: 1px solid #333;
+        }
+
+        .controls {
+            padding: 10px;
+            background: #2a2a2a;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            border-top: 1px solid #444;
+        }
+
+        .btn {
+            padding: 8px 20px;
+            border: 1px solid #444;
+            background: #1a1a1a;
+            font-size: 0.9em;
+            cursor: pointer;
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 200, 0, 0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 5px;
+            height: 5px;
+            background: #ff6b00;
+            border-radius: 50%;
+            opacity: 0;
+        }
+
+        .btn:active::after {
+            animation: sparks 0.6s ease-out;
+        }
+
+        .btn-run {
+            border-color: #D2B48C;
+        }
+
+        .btn-run:hover {
+            background: #2a2a2a;
+        }
+
+        .error {
+            color: #ff4444;
+        }
+
+        .success {
+            color: #D2B48C;
+        }
+
+        .info {
+            color: #888;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .editor-panel {
+                border-right: none;
+                border-bottom: 1px solid #333;
+            }
+
+            .logo {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <span class="logo-ce">Ce</span><span class="logo-xus">xus</span>
+            </div>
+            <div class="logo-underline"></div>
+        </div>
+
+        <div class="main-content">
+            <div class="editor-panel">
+                <div class="panel-header">
+                    <div class="panel-title">📝 editor</div>
+                    <select class="language-selector" id="languageSelect">
+                        <option value="javascript">JavaScript</option>
+                        <option value="python">Python</option>
+                        <option value="html">HTML/CSS</option>
+                    </select>
+                </div>
+                <textarea id="codeInput" placeholder="paste code here..."></textarea>
+            </div>
+
+            <div class="output-panel">
+                <div class="panel-header">
+                    <div class="panel-title">💻 output</div>
+                </div>
+                <div class="output" id="output">ready...</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-run" id="runBtn">▶ run</button>
+            <button class="btn btn-clear" id="clearBtn">❌ clear</button>
+        </div>
+    </div>
+
+    <script>
+        const codeInput = document.getElementById('codeInput');
+        const output = document.getElementById('output');
+        const runBtn = document.getElementById('runBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const languageSelect = document.getElementById('languageSelect');
+
+        let autoRunTimeout;
+
+        // Auto-run code after user stops typing
+        codeInput.addEventListener('input', () => {
+            clearTimeout(autoRunTimeout);
+            autoRunTimeout = setTimeout(() => {
+                runCode();
+            }, 1000); // Auto-run after 1 second of no typing
+        });
+
+        runBtn.addEventListener('click', runCode);
+        clearBtn.addEventListener('click', clearAll);
+
+        function runCode() {
+            const code = codeInput.value.trim();
+            const language = languageSelect.value;
+
+            if (!code) {
+                output.innerHTML = '<span class="info">enter code...</span>';
+                return;
+            }
+
+            output.innerHTML = '<span class="info">executing...</span>\n\n';
+
+            try {
+                if (language === 'javascript') {
+                    runJavaScript(code);
+                } else if (language === 'python') {
+                    runPython(code);
+                } else if (language === 'html') {
+                    runHTML(code);
+                }
+            } catch (error) {
+                output.innerHTML += `<span class="error">Error: ${error.message}</span>`;
+            }
+        }
+
+        function runJavaScript(code) {
+            // Capture console.log output
+            const logs = [];
+            const originalLog = console.log;
+            const originalError = console.error;
+            const originalWarn = console.warn;
+
+            console.log = (...args) => {
+                logs.push(args.map(arg => 
+                    typeof arg === 'object' ? JSON.stringify(arg, null, 2) : String(arg)
+                ).join(' '));
+                originalLog.apply(console, args);
+            };
+
+            console.error = (...args) => {
+                logs.push('<span class="error">error: ' + args.join(' ') + '</span>');
+                originalError.apply(console, args);
+            };
+
+            console.warn = (...args) => {
+                logs.push('<span class="info">warning: ' + args.join(' ') + '</span>');
+                originalWarn.apply(console, args);
+            };
+
+            try {
+                // Execute the code
+                const result = eval(code);
+                
+                if (logs.length > 0) {
+                    output.innerHTML = '<span class="success">✓ executed</span>\n\n' + logs.join('\n');
+                } else if (result !== undefined) {
+                    output.innerHTML = '<span class="success">✓ executed</span>\n\nreturn: ' + 
+                        (typeof result === 'object' ? JSON.stringify(result, null, 2) : String(result));
+                } else {
+                    output.innerHTML = '<span class="success">✓ executed</span>';
+                }
+            } catch (error) {
+                output.innerHTML = `<span class="error">✗ error: ${error.message}</span>\n\n${error.stack || ''}`;
+            } finally {
+                // Restore original console methods
+                console.log = originalLog;
+                console.error = originalError;
+                console.warn = originalWarn;
+            }
+        }
+
+        function runPython(code) {
+            output.innerHTML = '<span class="info">python execution simulated</span>\n\n';
+            output.innerHTML += '<span class="info">note: browser-based demo only</span>\n\n';
+            output.innerHTML += `<span class="success">your code:</span>\n${code}\n\n`;
+            output.innerHTML += '<span class="info">use pyodide or backend for real execution</span>';
+        }
+
+        function runHTML(code) {
+            // Create an iframe to render HTML
+            const iframe = document.createElement('iframe');
+            iframe.style.width = '100%';
+            iframe.style.height = '400px';
+            iframe.style.border = '1px solid #e0e0e0';
+            iframe.style.borderRadius = '8px';
+            iframe.style.background = 'white';
+            
+            output.innerHTML = '<span class="success">✓ rendered</span>\n\n';
+            output.appendChild(iframe);
+            
+            const doc = iframe.contentDocument || iframe.contentWindow.document;
+            doc.open();
+            doc.write(code);
+            doc.close();
+        }
+
+        function clearAll() {
+            codeInput.value = '';
+            output.innerHTML = 'ready...';
+        }
+
+        // Load example code on first load
+        window.addEventListener('load', () => {
+            codeInput.value = `// javascript example
+console.log("hello world");
+console.log("time:", new Date().toLocaleTimeString());
+
+const nums = [1, 2, 3, 4, 5];
+const sum = nums.reduce((a, b) => a + b, 0);
+console.log("sum:", sum);`;
+            runCode();
+        });
+    </script>
+</body>
+</html>
